@@ -1,0 +1,3543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Ad Controller</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <style>
+    :root {
+      --bg-black: #000000;
+      --bg-surface: #0e1015;
+      --bg-card: #161922;
+      --bg-card-elevated: #1e2330;
+      --bg-input: #10131a;
+      --border-subtle: #262c3a;
+      --border-focus: #3b82f6;
+      --accent-blue: #3b82f6;
+      --accent-blue-hover: #2563eb;
+      --accent-blue-soft: rgba(59, 130, 246, 0.16);
+      --text-primary: #ffffff;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.15);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.45);
+      --nav-height: 68px;
+      --header-height: 60px;
+      --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-black);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    /* Live Update Animations */
+    @keyframes liveValuePop {
+      0% {
+        transform: scale(1);
+        color: var(--text-primary);
+        text-shadow: none;
+      }
+      35% {
+        transform: scale(1.08);
+        color: #60a5fa;
+        text-shadow: 0 0 12px rgba(59, 130, 246, 0.65);
+      }
+      100% {
+        transform: scale(1);
+        color: var(--text-primary);
+        text-shadow: none;
+      }
+    }
+
+    @keyframes liveCardGlow {
+      0% { border-color: var(--border-subtle); }
+      40% { border-color: rgba(59, 130, 246, 0.7); box-shadow: 0 0 14px rgba(59, 130, 246, 0.22); }
+      100% { border-color: var(--border-subtle); }
+    }
+
+    @keyframes livePulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.75); }
+    }
+
+    .live-flash {
+      display: inline-block;
+      animation: liveValuePop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .live-card-flash {
+      animation: liveCardGlow 0.65s ease;
+    }
+
+    .live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--success);
+      background: var(--success-soft);
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .live-indicator .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: livePulseDot 1.4s infinite ease-in-out;
+    }
+
+    /* App Shell */
+    .app-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-height);
+      background: rgba(10, 12, 16, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-blue), #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 16px;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      background: var(--bg-card-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .status-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-pill.running {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    .status-pill.running .dot {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      animation: livePulseDot 1.4s infinite ease-in-out;
+    }
+
+    .status-pill.paused {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .status-pill.paused .dot {
+      background: var(--warning);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .icon-btn:hover, .icon-btn:active {
+      background: var(--bg-card-elevated);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+
+    /* Main Content Area */
+    .app-main {
+      padding: calc(var(--header-height) + 14px) 14px calc(var(--nav-height) + 22px);
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .section {
+      display: none;
+      animation: fadeSlideIn 0.22s ease;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .section-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Multi-Automation Switcher Bar */
+    .auto-tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+    .auto-tabs-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .auto-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+
+    .auto-tab-btn.active {
+      background: var(--accent-blue-soft);
+      border-color: var(--accent-blue);
+      color: var(--text-primary);
+    }
+
+    .auto-tab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    .auto-tab-dot.running {
+      background: var(--success);
+      box-shadow: 0 0 6px var(--success);
+      animation: livePulseDot 1.4s infinite ease-in-out;
+    }
+    .auto-tab-dot.paused {
+      background: var(--warning);
+    }
+
+    /* Dashboard All Automation Controller List */
+    .dash-auto-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .dash-auto-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.2s ease;
+    }
+
+    .dash-auto-row:hover {
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+
+    .dash-auto-info {
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .dash-auto-name {
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dash-auto-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .dash-auto-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card-elevated);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .mini-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+    .mini-btn.play { color: var(--success); }
+    .mini-btn.pause { color: var(--warning); }
+    .mini-btn.stop { color: var(--danger); }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-primary);
+    }
+
+    .card-title i {
+      color: var(--accent-blue);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kpi-value {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Badges & Notices */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-blue { background: var(--accent-blue-soft); color: var(--accent-blue); }
+    .badge-green { background: var(--success-soft); color: var(--success); }
+    .badge-amber { background: var(--warning-soft); color: var(--warning); }
+    .badge-red { background: var(--danger-soft); color: var(--danger); }
+
+    .notice-box {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+
+    .notice-box i {
+      margin-top: 2px;
+      color: var(--accent-blue);
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 90px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      color: #fff;
+      background: var(--bg-card-elevated);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-blue);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-blue-hover); }
+
+    .btn-success {
+      background: #16a34a;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+    }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+
+    .btn-warning {
+      background: #d97706;
+    }
+    .btn-warning:hover:not(:disabled) { background: #b45309; }
+
+    .btn-danger {
+      background: #dc2626;
+    }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+
+    .btn-outline {
+      background: transparent;
+      border-color: var(--border-subtle);
+      color: var(--text-primary);
+    }
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+      background: var(--accent-blue-soft);
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 12px;
+      min-width: auto;
+      flex: 0 1 auto;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    .form-input.invalid {
+      border-color: var(--danger);
+    }
+
+    .form-input.valid {
+      border-color: var(--success);
+    }
+
+    .validation-msg {
+      font-size: 11px;
+      margin-top: 5px;
+      min-height: 15px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .validation-msg.error { color: var(--danger); }
+    .validation-msg.ok { color: var(--success); }
+
+    /* Toggle Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .switch-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .switch-info strong {
+      display: block;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .switch-info span {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #2d3446;
+      border-radius: 24px;
+      transition: var(--transition);
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #fff;
+      border-radius: 50%;
+      transition: var(--transition);
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--accent-blue);
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    /* Session Meta Grid */
+    .session-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .meta-tile {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .meta-tile-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .meta-tile-val {
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Page Manager Entry */
+    .page-entry-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-card);
+      transition: var(--transition);
+    }
+
+    .page-entry-card.disabled-entry {
+      opacity: 0.72;
+    }
+
+    .page-entry-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .slot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-blue);
+      background: var(--accent-blue-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .order-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Preset Chips */
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .chip.active, .chip:hover {
+      border-color: var(--accent-blue);
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+    }
+
+    /* Expanded, Glitch-Free, Ultra-Smooth Auto-Scroll Viewer */
+    .scroll-progress-wrap {
+      margin-bottom: 10px;
+    }
+
+    .scroll-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .scroll-progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .scroll-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--success));
+      will-change: width;
+    }
+
+    .viewers-stage {
+      position: relative;
+      width: 100%;
+      height: min(68vh, 560px);
+      min-height: 460px;
+      overflow: hidden;
+      border-radius: var(--radius-md);
+      background: #050608;
+      contain: layout style paint;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+    }
+
+    .viewer-frame-wrap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #050608;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+      will-change: scroll-position;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+    }
+
+    .viewer-frame-wrap.active-viewer {
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 5;
+    }
+
+    .viewer-frame-wrap.modal-viewer {
+      position: relative;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .viewer-scroll-canvas {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+    }
+
+    .viewer-scroll-canvas.tall-scroll {
+      height: 2400px;
+    }
+
+    .viewer-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+      display: block;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .viewer-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--text-secondary);
+      background: #0a0c10;
+      gap: 8px;
+      z-index: 2;
+    }
+
+    .viewer-placeholder i {
+      font-size: 28px;
+      color: var(--text-muted);
+    }
+
+    /* Lists & Tables */
+    .list-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .list-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .list-item-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .list-item-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .list-item-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 22px 12px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .empty-state i {
+      font-size: 22px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-height);
+      background: rgba(12, 14, 20, 0.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 100;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+      transition: var(--transition);
+    }
+
+    .nav-btn i {
+      font-size: 18px;
+      transition: var(--transition);
+    }
+
+    .nav-btn.active {
+      color: var(--accent-blue);
+    }
+
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 24%;
+      right: 24%;
+      height: 3px;
+      background: var(--accent-blue);
+      border-radius: 0 0 4px 4px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 200;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.18s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: calc(var(--header-height) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 460px;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      animation: toastIn 0.2s ease;
+      pointer-events: auto;
+    }
+
+    .toast.success { border-left: 4px solid var(--success); }
+    .toast.error { border-left: 4px solid var(--danger); }
+    .toast.warning { border-left: 4px solid var(--warning); }
+    .toast.info { border-left: 4px solid var(--accent-blue); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border-subtle);
+      margin: 14px 0;
+    }
+
+    @media (min-width: 600px) {
+      .kpi-grid.four-col {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top App Bar -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-sliders"></i></div>
+      <div class="brand-title">Ad Controller</div>
+    </div>
+    <div class="header-actions">
+      <div id="header-status-pill" class="status-pill">
+        <span class="dot"></span>
+        <span id="header-status-text">Idle</span>
+      </div>
+      <button id="btn-open-storage" class="icon-btn" title="Data & Storage Manager" aria-label="Data and Storage Manager">
+        <i class="fa-solid fa-database"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Main SPA Content -->
+  <main class="app-main">
+    <!-- ==================== SECTION 1: DASHBOARD ==================== -->
+    <section id="section-dashboard" class="section active" aria-label="Dashboard">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Dashboard</h1>
+          <p class="section-subtitle">All Automation Controller &amp; live Adsterra overview</p>
+        </div>
+        <div class="live-indicator">
+          <span class="live-dot"></span>
+          <span>LIVE</span>
+        </div>
+      </div>
+
+      <!-- Master All Automation Controller Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-satellite-dish"></i> All Automation Controller</div>
+          <span id="dash-master-badge" class="badge badge-blue">Idle</span>
+        </div>
+
+        <div class="session-meta-grid">
+          <div class="meta-tile">
+            <div class="meta-tile-label">Running</div>
+            <div id="dash-running-count" class="meta-tile-val">0 / 1</div>
+          </div>
+          <div class="meta-tile">
+            <div class="meta-tile-label">Paused</div>
+            <div id="dash-paused-count" class="meta-tile-val">0</div>
+          </div>
+          <div class="meta-tile">
+            <div class="meta-tile-label">Total Active Time</div>
+            <div id="dash-session-timer" class="meta-tile-val">00:00:00</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="dash-btn-start-all" class="btn btn-primary">
+            <i class="fa-solid fa-play"></i> Start All
+          </button>
+          <button id="dash-btn-pause-all" class="btn btn-warning" disabled>
+            <i class="fa-solid fa-pause"></i> Pause All
+          </button>
+          <button id="dash-btn-stop-all" class="btn btn-danger" disabled>
+            <i class="fa-solid fa-stop"></i> Stop All
+          </button>
+        </div>
+
+        <!-- Live List of All Automations -->
+        <div id="dash-all-automations-list" class="dash-auto-list"></div>
+      </div>
+
+      <!-- Live Adsterra Dashboard Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-chart-line"></i> Adsterra Live Overview</div>
+          <button id="dash-btn-sync-adsterra" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-rotate"></i> Sync Now
+          </button>
+        </div>
+
+        <div class="kpi-grid" style="margin-bottom:10px;">
+          <div class="kpi-card" style="background:var(--bg-input);">
+            <div class="kpi-label"><i class="fa-solid fa-eye" style="color:var(--accent-blue)"></i> Impressions</div>
+            <div id="dash-ad-impressions" class="kpi-value">—</div>
+            <div class="kpi-sub">Adsterra reported</div>
+          </div>
+          <div class="kpi-card" style="background:var(--bg-input);">
+            <div class="kpi-label"><i class="fa-solid fa-sack-dollar" style="color:var(--success)"></i> Revenue</div>
+            <div id="dash-verified-revenue" class="kpi-value">—</div>
+            <div class="kpi-sub">USD earned</div>
+          </div>
+          <div class="kpi-card" style="background:var(--bg-input);">
+            <div class="kpi-label"><i class="fa-solid fa-bolt" style="color:var(--warning)"></i> eCPM</div>
+            <div id="dash-ad-ecpm" class="kpi-value">—</div>
+            <div class="kpi-sub">Avg. per 1,000</div>
+          </div>
+          <div class="kpi-card" style="background:var(--bg-input);">
+            <div class="kpi-label"><i class="fa-solid fa-arrow-pointer" style="color:var(--accent-blue)"></i> CTR</div>
+            <div id="dash-ad-ctr" class="kpi-value">—</div>
+            <div class="kpi-sub">Click-through rate</div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-secondary);">
+          <span>Last Adsterra Sync:</span>
+          <strong id="dash-sync-status" style="color:var(--text-primary);">Not synced yet</strong>
+        </div>
+      </div>
+
+      <!-- Local App KPI Summary -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label"><i class="fa-solid fa-layer-group" style="color:var(--accent-blue)"></i> Configured Pages</div>
+          <div id="dash-configured-pages" class="kpi-value">0 / 4</div>
+          <div id="dash-enabled-pages" class="kpi-sub">0 enabled &amp; valid</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><i class="fa-solid fa-globe" style="color:var(--success)"></i> Local Visits</div>
+          <div id="dash-total-visits" class="kpi-value">0</div>
+          <div class="kpi-sub">Device-side page loads</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><i class="fa-solid fa-clock-rotate-left" style="color:var(--warning)"></i> Total Sessions</div>
+          <div id="dash-total-sessions" class="kpi-value">0</div>
+          <div id="dash-last-session-label" class="kpi-sub">No sessions recorded</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><i class="fa-solid fa-robot" style="color:var(--success)"></i> Automations</div>
+          <div id="dash-total-automations" class="kpi-value">1</div>
+          <div class="kpi-sub">Parallel instances</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 2: PAGE MANAGER ==================== -->
+    <section id="section-pages" class="section" aria-label="Page Manager">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Page Manager</h1>
+          <p class="section-subtitle">Configure up to 4 websites, order &amp; preview</p>
+        </div>
+        <button id="btn-save-pages-top" class="btn btn-primary btn-sm">
+          <i class="fa-solid fa-floppy-disk"></i> Save
+        </button>
+      </div>
+
+      <div id="pages-list-container"></div>
+
+      <div class="card">
+        <div class="btn-row">
+          <button id="btn-save-pages-bottom" class="btn btn-primary">
+            <i class="fa-solid fa-floppy-disk"></i> Save Configuration
+          </button>
+          <button id="btn-validate-all-pages" class="btn btn-outline">
+            <i class="fa-solid fa-check-double"></i> Validate All
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: AUTOMATION (MULTI-INSTANCE) ==================== -->
+    <section id="section-automation" class="section" aria-label="Automation">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Automation</h1>
+          <p class="section-subtitle">Ultra-smooth parallel automations with dedicated pages</p>
+        </div>
+        <button id="btn-add-automation" class="btn btn-primary btn-sm">
+          <i class="fa-solid fa-plus"></i> Add Automation
+        </button>
+      </div>
+
+      <!-- Specific Page Switcher for Each Automation -->
+      <div id="auto-tabs-bar" class="auto-tabs-bar" role="tablist" aria-label="Automation Instances"></div>
+
+      <!-- Automation Settings Card (Specific to Active Automation) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-gear"></i> <span id="auto-config-heading">Automation 1</span> — Config</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="badge badge-green">60 FPS Scroll</span>
+            <button id="btn-delete-automation" class="icon-btn" title="Delete this Automation" style="width:28px;height:28px;color:var(--danger);border-color:rgba(239,68,68,0.35);display:none;">
+              <i class="fa-solid fa-trash-can" style="font-size:12px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="auto-name-input" class="form-label">Automation Name</label>
+          <input type="text" id="auto-name-input" class="form-input" maxlength="40" placeholder="e.g. Automation 1" />
+        </div>
+
+        <div class="form-group">
+          <label for="auto-interval-input" class="form-label">Page Duration &amp; Full-Scroll Time (seconds)</label>
+          <input type="number" id="auto-interval-input" class="form-input" min="5" max="3600" step="1" value="15" />
+          <div class="chip-row" id="interval-presets">
+            <button type="button" class="chip" data-seconds="10">10s</button>
+            <button type="button" class="chip" data-seconds="15">15s</button>
+            <button type="button" class="chip" data-seconds="30">30s</button>
+            <button type="button" class="chip" data-seconds="60">60s</button>
+            <button type="button" class="chip" data-seconds="120">2m</button>
+          </div>
+        </div>
+
+        <div class="switch-row">
+          <div class="switch-info">
+            <strong>Full-Page Auto-Scroll (Top to Bottom)</strong>
+            <span>Ultra-smooth 60 FPS scrolling within this automation's interval</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="auto-scroll-toggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="switch-row">
+          <div class="switch-info">
+            <strong>Shuffled Navigation</strong>
+            <span>Randomize page order for this automation</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="auto-shuffle-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="switch-row">
+          <div class="switch-info">
+            <strong>Keep Running When Minimized / Reopened</strong>
+            <span>Auto-resumes this automation until Stop is pressed</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="auto-keepalive-toggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div style="margin-top:12px;">
+          <button id="btn-save-auto-config" class="btn btn-outline" style="width:100%;">
+            <i class="fa-solid fa-floppy-disk"></i> Save Navigation Configuration
+          </button>
+        </div>
+      </div>
+
+      <!-- Automation Controls Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-play-circle"></i> Session Controls</div>
+          <span id="auto-status-badge" class="badge badge-blue">Idle</span>
+        </div>
+
+        <div class="session-meta-grid">
+          <div class="meta-tile">
+            <div class="meta-tile-label">Elapsed</div>
+            <div id="auto-timer" class="meta-tile-val">00:00:00</div>
+          </div>
+          <div class="meta-tile">
+            <div class="meta-tile-label">Next Switch</div>
+            <div id="auto-countdown" class="meta-tile-val">--</div>
+          </div>
+          <div class="meta-tile">
+            <div class="meta-tile-label">Step</div>
+            <div id="auto-step-counter" class="meta-tile-val">0 / 0</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="auto-btn-start" class="btn btn-primary">
+            <i class="fa-solid fa-play"></i> Start
+          </button>
+          <button id="auto-btn-pause" class="btn btn-warning" disabled>
+            <i class="fa-solid fa-pause"></i> Pause
+          </button>
+          <button id="auto-btn-resume" class="btn btn-success" disabled>
+            <i class="fa-solid fa-forward-step"></i> Resume
+          </button>
+          <button id="auto-btn-stop" class="btn btn-danger" disabled>
+            <i class="fa-solid fa-stop"></i> Stop
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Auto-Scroll Viewer (Expanded Glitch-Free Screen) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-window-maximize"></i> Live Auto-Scroll Viewer</div>
+          <a id="viewer-external-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="display:none;text-decoration:none;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Open
+          </a>
+        </div>
+
+        <div class="scroll-progress-wrap">
+          <div class="scroll-progress-meta">
+            <span><i class="fa-solid fa-arrows-up-down" style="color:var(--accent-blue);margin-right:4px;"></i>Auto-Scroll Progress</span>
+            <strong id="scroll-progress-pct">0%</strong>
+          </div>
+          <div class="scroll-progress-track">
+            <div id="scroll-progress-fill" class="scroll-progress-fill"></div>
+          </div>
+        </div>
+
+        <div id="viewers-stage" class="viewers-stage"></div>
+      </div>
+
+      <!-- Navigation History (Specific to Active Automation) -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-list-ul"></i> Navigation History</div>
+          <button id="btn-clear-nav-history" class="btn btn-outline btn-sm">
+            <i class="fa-solid fa-trash-can"></i> Clear
+          </button>
+        </div>
+        <div id="nav-history-list" class="list-container"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: ANALYTICS ==================== -->
+    <section id="section-analytics" class="section" aria-label="Analytics">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Analytics</h1>
+          <p class="section-subtitle">Local telemetry &amp; Adsterra API reports</p>
+        </div>
+      </div>
+
+      <!-- Local Telemetry -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-mobile-screen"></i> Local Device Telemetry</div>
+          <span class="badge badge-amber">Local Visits</span>
+        </div>
+
+        <div class="kpi-grid" style="margin-bottom:12px;">
+          <div class="kpi-card" style="background:var(--bg-input);">
+            <div class="kpi-label">Total Page Visits</div>
+            <div id="an-total-visits" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card" style="background:var(--bg-input);">
+            <div class="kpi-label">Total Sessions</div>
+            <div id="an-total-sessions" class="kpi-value">0</div>
+          </div>
+        </div>
+
+        <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;">PAGE-WISE LOCAL STATISTICS</div>
+        <div id="page-stats-list" class="list-container" style="margin-bottom:14px;"></div>
+
+        <div class="card-header" style="margin-top:8px;">
+          <div style="font-size:12px;font-weight:600;color:var(--text-secondary);">SESSION HISTORY</div>
+          <button id="btn-clear-sessions" class="btn btn-outline btn-sm">
+            <i class="fa-solid fa-trash"></i> Clear History
+          </button>
+        </div>
+        <div id="session-history-list" class="list-container"></div>
+      </div>
+
+      <!-- Adsterra Reporting Interface -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-chart-line"></i> Adsterra Publisher API</div>
+          <span class="badge badge-green">API Connected</span>
+        </div>
+
+        <div class="form-group">
+          <label for="proxy-endpoint-input" class="form-label">Adsterra API Endpoint (Optional Custom Proxy)</label>
+          <div style="display:flex;gap:8px;">
+            <input type="url" id="proxy-endpoint-input" class="form-input" placeholder="https://api3.adsterratools.com/publisher/stats.json" />
+            <button id="btn-sync-adsterra" class="btn btn-primary btn-sm" style="white-space:nowrap;">
+              <i class="fa-solid fa-rotate"></i> Sync
+            </button>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:5px;">
+            Default uses Adsterra Publisher Stats API (last 30 days) with your configured API key.
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card" style="background:var(--bg-input);">
+            <div class="kpi-label">Impressions</div>
+            <div id="ad-impressions" class="kpi-value">—</div>
+            <div class="kpi-sub">Adsterra-reported</div>
+          </div>
+          <div class="kpi-card" style="background:var(--bg-input);">
+            <div class="kpi-label">Revenue</div>
+            <div id="ad-revenue" class="kpi-value">—</div>
+            <div class="kpi-sub">USD reported</div>
+          </div>
+          <div class="kpi-card" style="background:var(--bg-input);">
+            <div class="kpi-label">eCPM</div>
+            <div id="ad-ecpm" class="kpi-value">—</div>
+            <div class="kpi-sub">Effective CPM</div>
+          </div>
+          <div class="kpi-card" style="background:var(--bg-input);">
+            <div class="kpi-label">CTR</div>
+            <div id="ad-ctr" class="kpi-value">—</div>
+            <div class="kpi-sub">Click-through rate</div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-secondary);">
+          <span>Last Synchronization:</span>
+          <strong id="ad-last-sync" style="color:var(--text-primary);">Never synced</strong>
+        </div>
+      </div>
+
+      <!-- Quick Backup Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fa-solid fa-hard-drive"></i> LocalStorage Backup &amp; Reset</div>
+        </div>
+        <div class="btn-row">
+          <button id="an-btn-export" class="btn btn-outline btn-sm" style="flex:1;">
+            <i class="fa-solid fa-file-export"></i> Export JSON
+          </button>
+          <button id="an-btn-import" class="btn btn-outline btn-sm" style="flex:1;">
+            <i class="fa-solid fa-file-import"></i> Import JSON
+          </button>
+          <button id="an-btn-reset" class="btn btn-danger btn-sm" style="flex:1;">
+            <i class="fa-solid fa-rotate-left"></i> Reset All
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav" aria-label="Main Navigation">
+    <button class="nav-btn active" data-section="dashboard">
+      <i class="fa-solid fa-gauge-high"></i>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-btn" data-section="pages">
+      <i class="fa-solid fa-layer-group"></i>
+      <span>Pages</span>
+    </button>
+    <button class="nav-btn" data-section="automation">
+      <i class="fa-solid fa-robot"></i>
+      <span>Automation</span>
+    </button>
+    <button class="nav-btn" data-section="analytics">
+      <i class="fa-solid fa-chart-pie"></i>
+      <span>Analytics</span>
+    </button>
+  </nav>
+
+  <!-- Manual Preview Modal -->
+  <div id="preview-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <strong id="preview-modal-title" style="font-size:15px;">Page Preview</strong>
+          <div id="preview-modal-url" style="font-size:11px;color:var(--accent-blue);word-break:break-all;"></div>
+        </div>
+        <button id="btn-close-preview" class="icon-btn" aria-label="Close preview">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="viewer-frame-wrap modal-viewer" style="height:55vh;">
+          <iframe id="preview-iframe" class="viewer-frame" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="no-referrer" title="Manual Page Preview"></iframe>
+        </div>
+        <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span style="font-size:11px;color:var(--text-secondary);">If blank, the target host may block iframe embedding.</span>
+          <a id="preview-open-external" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Externally
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data & Storage Manager Modal -->
+  <div id="storage-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="storage-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <strong id="storage-modal-title" style="font-size:15px;"><i class="fa-solid fa-database" style="color:var(--accent-blue);margin-right:8px;"></i>LocalStorage Manager</strong>
+        <button id="btn-close-storage" class="icon-btn" aria-label="Close storage manager">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="storage-health-banner" class="notice-box" style="margin-bottom:12px;">
+          <i class="fa-solid fa-circle-check"></i>
+          <div id="storage-health-text">LocalStorage is healthy and active.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Export Database (JSON)</label>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button id="btn-export-download" class="btn btn-primary btn-sm" style="flex:1;">
+              <i class="fa-solid fa-download"></i> Download .json
+            </button>
+            <button id="btn-export-copy" class="btn btn-outline btn-sm" style="flex:1;">
+              <i class="fa-solid fa-copy"></i> Copy JSON
+            </button>
+          </div>
+          <textarea id="storage-json-output" class="form-textarea" rows="4" readonly placeholder="Click Export or Copy to inspect JSON snapshot..."></textarea>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="form-group">
+          <label class="form-label">Import Database (File or Paste JSON)</label>
+          <input type="file" id="storage-file-input" accept=".json,application/json" class="form-input" style="margin-bottom:8px;" />
+          <textarea id="storage-json-input" class="form-textarea" rows="4" placeholder="Or paste exported JSON backup here..."></textarea>
+          <button id="btn-import-apply" class="btn btn-success btn-sm" style="width:100%;margin-top:8px;">
+            <i class="fa-solid fa-file-import"></i> Validate &amp; Import JSON
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="btn-row">
+          <button id="btn-storage-recover" class="btn btn-outline btn-sm" style="flex:1;">
+            <i class="fa-solid fa-wrench"></i> Run Recovery Check
+          </button>
+          <button id="btn-storage-reset-all" class="btn btn-danger btn-sm" style="flex:1;">
+            <i class="fa-solid fa-triangle-exclamation"></i> Reset All Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================
+         1. CONSTANTS, ADSTERRA API CONFIG & DEFAULT SCHEMAS
+      ========================================================= */
+      const ADSTERRA_API_KEY = "12e0e09482df5afad69a2ab1991292a1";
+      const ADSTERRA_DEFAULT_ENDPOINT = "https://api3.adsterratools.com/publisher/stats.json";
+
+      const STORAGE_KEYS = Object.freeze({
+        APP_SETTINGS: "app_settings",
+        MANAGED_PAGES: "managed_pages",
+        AUTOMATION_CONFIG: "automation_config",
+        SESSION_HISTORY: "session_history",
+        ANALYTICS_CACHE: "analytics_cache",
+        LAST_SESSION: "last_session"
+      });
+
+      const MIN_INTERVAL_SECONDS = 5;
+      const MAX_INTERVAL_SECONDS = 3600;
+      const PAGE_SLOT_COUNT = 4;
+
+      function createDefaultPages() {
+        return Array.from({ length: PAGE_SLOT_COUNT }, (_, idx) => ({
+          id: "page_" + (idx + 1),
+          title: "",
+          url: "",
+          enabled: false,
+          order: idx + 1
+        }));
+      }
+
+      function createDefaultAutomationInstance(index = 1) {
+        return {
+          id: "auto_" + index + "_" + Date.now().toString(36),
+          name: "Automation " + index,
+          intervalSeconds: 15,
+          shuffle: false,
+          autoScroll: true,
+          keepRunning: true
+        };
+      }
+
+      function createDefaultAutomationConfig() {
+        const first = {
+          id: "auto_1",
+          name: "Automation 1",
+          intervalSeconds: 15,
+          shuffle: false,
+          autoScroll: true,
+          keepRunning: true
+        };
+        return {
+          activeInstanceId: first.id,
+          instances: [first]
+        };
+      }
+
+      const DEFAULTS = {
+        [STORAGE_KEYS.APP_SETTINGS]: () => ({
+          proxyEndpoint: ADSTERRA_DEFAULT_ENDPOINT,
+          activeSection: "dashboard",
+          updatedAt: null
+        }),
+        [STORAGE_KEYS.MANAGED_PAGES]: () => createDefaultPages(),
+        [STORAGE_KEYS.AUTOMATION_CONFIG]: () => createDefaultAutomationConfig(),
+        [STORAGE_KEYS.SESSION_HISTORY]: () => [],
+        [STORAGE_KEYS.ANALYTICS_CACHE]: () => ({
+          localTotalVisits: 0,
+          pageStats: {},
+          adsterraReport: {
+            impressions: null,
+            revenue: null,
+            ecpm: null,
+            ctr: null,
+            syncedAt: null
+          }
+        }),
+        [STORAGE_KEYS.LAST_SESSION]: () => null
+      };
+
+      /* =========================================================
+         2. UTILITIES, LIVE ANIMATION HELPER & VALIDATION
+      ========================================================= */
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function updateAnimatedValue(elId, newValue, flashParentCard = false) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const nextText = String(newValue);
+        if (el.textContent === nextText) return;
+
+        el.textContent = nextText;
+        el.classList.remove("live-flash");
+        void el.offsetWidth;
+        el.classList.add("live-flash");
+
+        if (flashParentCard) {
+          const card = el.closest(".kpi-card");
+          if (card) {
+            card.classList.remove("live-card-flash");
+            void card.offsetWidth;
+            card.classList.add("live-card-flash");
+          }
+        }
+      }
+
+      function formatDuration(totalSeconds) {
+        const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+        const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+        const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        return `${h}:${m}:${s}`;
+      }
+
+      function formatTimestamp(isoString) {
+        if (!isoString) return "Never";
+        const d = new Date(isoString);
+        if (Number.isNaN(d.getTime())) return "Invalid date";
+        return d.toLocaleString([], {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+      }
+
+      function validateUrl(rawUrl) {
+        const trimmed = String(rawUrl || "").trim();
+        if (!trimmed) {
+          return { valid: false, empty: true, normalized: "", reason: "URL is empty" };
+        }
+        if (/^(javascript|data|vbscript|file):/i.test(trimmed)) {
+          return { valid: false, empty: false, normalized: "", reason: "Unsupported or unsafe protocol" };
+        }
+        let parsed;
+        try {
+          parsed = new URL(trimmed);
+        } catch {
+          return { valid: false, empty: false, normalized: "", reason: "Enter a full URL starting with https:// or http://" };
+        }
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+          return { valid: false, empty: false, normalized: "", reason: "Only http:// and https:// URLs are allowed" };
+        }
+        if (!parsed.hostname || (!parsed.hostname.includes(".") && parsed.hostname !== "localhost")) {
+          return { valid: false, empty: false, normalized: "", reason: "Enter a valid domain name" };
+        }
+        return { valid: true, empty: false, normalized: parsed.href, reason: "Valid URL" };
+      }
+
+      function showToast(message, type = "info") {
+        const container = document.getElementById("toast-container");
+        if (!container) return;
+        const icons = {
+          success: "fa-circle-check",
+          error: "fa-circle-exclamation",
+          warning: "fa-triangle-exclamation",
+          info: "fa-circle-info"
+        };
+        const toast = document.createElement("div");
+        toast.className = `toast ${type}`;
+        toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = "0";
+          toast.style.transform = "translateY(-6px)";
+          toast.style.transition = "0.2s ease";
+          setTimeout(() => toast.remove(), 220);
+        }, 3200);
+      }
+
+      /* =========================================================
+         3. LOCALSTORAGE DATABASE LAYER (WITH ERROR RECOVERY)
+      ========================================================= */
+      const StorageDB = (() => {
+        const memoryFallback = {};
+        let storageAvailable = true;
+
+        function checkAvailability() {
+          try {
+            const probe = "__ad_controller_probe__";
+            window.localStorage.setItem(probe, "1");
+            window.localStorage.removeItem(probe);
+            storageAvailable = true;
+            return true;
+          } catch {
+            storageAvailable = false;
+            return false;
+          }
+        }
+
+        function sanitizeInstance(inst, idx) {
+          const interval = Number(inst && inst.intervalSeconds);
+          return {
+            id: typeof inst?.id === "string" && inst.id ? inst.id : "auto_" + (idx + 1),
+            name: typeof inst?.name === "string" && inst.name.trim() ? inst.name.trim().slice(0, 40) : "Automation " + (idx + 1),
+            intervalSeconds: Number.isFinite(interval)
+              ? Math.min(MAX_INTERVAL_SECONDS, Math.max(MIN_INTERVAL_SECONDS, Math.round(interval)))
+              : 15,
+            shuffle: Boolean(inst?.shuffle),
+            autoScroll: inst?.autoScroll !== undefined ? Boolean(inst.autoScroll) : true,
+            keepRunning: inst?.keepRunning !== undefined ? Boolean(inst.keepRunning) : true
+          };
+        }
+
+        function sanitizeByKey(key, data) {
+          switch (key) {
+            case STORAGE_KEYS.APP_SETTINGS: {
+              const def = DEFAULTS[key]();
+              if (!data || typeof data !== "object") return def;
+              return {
+                proxyEndpoint: typeof data.proxyEndpoint === "string" && data.proxyEndpoint.trim()
+                  ? data.proxyEndpoint.trim()
+                  : ADSTERRA_DEFAULT_ENDPOINT,
+                activeSection: ["dashboard", "pages", "automation", "analytics"].includes(data.activeSection)
+                  ? data.activeSection
+                  : "dashboard",
+                updatedAt: typeof data.updatedAt === "string" ? data.updatedAt : null
+              };
+            }
+            case STORAGE_KEYS.MANAGED_PAGES: {
+              const base = createDefaultPages();
+              if (!Array.isArray(data)) return base;
+              const normalized = [];
+              for (let i = 0; i < PAGE_SLOT_COUNT; i++) {
+                const item = data[i] && typeof data[i] === "object" ? data[i] : base[i];
+                normalized.push({
+                  id: typeof item.id === "string" && item.id ? item.id : "page_" + (i + 1),
+                  title: typeof item.title === "string" ? item.title.slice(0, 80) : "",
+                  url: typeof item.url === "string" ? item.url.trim().slice(0, 500) : "",
+                  enabled: Boolean(item.enabled),
+                  order: i + 1
+                });
+              }
+              return normalized;
+            }
+            case STORAGE_KEYS.AUTOMATION_CONFIG: {
+              const def = createDefaultAutomationConfig();
+              if (!data || typeof data !== "object") return def;
+              if (!Array.isArray(data.instances)) {
+                const migrated = sanitizeInstance({ id: "auto_1", name: "Automation 1", ...data }, 0);
+                return { activeInstanceId: migrated.id, instances: [migrated] };
+              }
+              const instances = data.instances.length > 0
+                ? data.instances.map((inst, idx) => sanitizeInstance(inst, idx))
+                : def.instances;
+              const activeExists = instances.some((i) => i.id === data.activeInstanceId);
+              return {
+                activeInstanceId: activeExists ? data.activeInstanceId : instances[0].id,
+                instances
+              };
+            }
+            case STORAGE_KEYS.SESSION_HISTORY: {
+              if (!Array.isArray(data)) return [];
+              return data
+                .filter((s) => s && typeof s === "object" && typeof s.id === "string")
+                .slice(0, 100);
+            }
+            case STORAGE_KEYS.ANALYTICS_CACHE: {
+              const def = DEFAULTS[key]();
+              if (!data || typeof data !== "object") return def;
+              const rep = data.adsterraReport && typeof data.adsterraReport === "object"
+                ? data.adsterraReport
+                : def.adsterraReport;
+              return {
+                localTotalVisits: Math.max(0, Number(data.localTotalVisits) || 0),
+                pageStats: data.pageStats && typeof data.pageStats === "object" ? data.pageStats : {},
+                adsterraReport: {
+                  impressions: typeof rep.impressions === "number" && Number.isFinite(rep.impressions) ? rep.impressions : null,
+                  revenue: typeof rep.revenue === "number" && Number.isFinite(rep.revenue) ? rep.revenue : null,
+                  ecpm: typeof rep.ecpm === "number" && Number.isFinite(rep.ecpm) ? rep.ecpm : null,
+                  ctr: typeof rep.ctr === "number" && Number.isFinite(rep.ctr) ? rep.ctr : null,
+                  syncedAt: typeof rep.syncedAt === "string" ? rep.syncedAt : null
+                }
+              };
+            }
+            case STORAGE_KEYS.LAST_SESSION: {
+              if (!data || typeof data !== "object") return null;
+              return data;
+            }
+            default:
+              return data;
+          }
+        }
+
+        function read(key) {
+          try {
+            const raw = storageAvailable ? window.localStorage.getItem(key) : memoryFallback[key];
+            if (raw === null || raw === undefined) {
+              return DEFAULTS[key] ? DEFAULTS[key]() : null;
+            }
+            const parsed = JSON.parse(raw);
+            return sanitizeByKey(key, parsed);
+          } catch (err) {
+            console.warn(`LocalStorage read recovery triggered for key "${key}":`, err);
+            const fallback = DEFAULTS[key] ? DEFAULTS[key]() : null;
+            save(key, fallback);
+            return fallback;
+          }
+        }
+
+        function save(key, value) {
+          const sanitized = sanitizeByKey(key, value);
+          const serialized = JSON.stringify(sanitized);
+          memoryFallback[key] = serialized;
+          if (!storageAvailable) return { ok: false, fallback: true };
+          try {
+            window.localStorage.setItem(key, serialized);
+            return { ok: true, fallback: false };
+          } catch (err) {
+            console.error(`LocalStorage save error for key "${key}":`, err);
+            return { ok: false, error: err };
+          }
+        }
+
+        function remove(key) {
+          delete memoryFallback[key];
+          if (storageAvailable) {
+            try {
+              window.localStorage.removeItem(key);
+            } catch (err) {
+              console.error(`LocalStorage delete error for key "${key}":`, err);
+            }
+          }
+        }
+
+        function resetAll() {
+          Object.values(STORAGE_KEYS).forEach((key) => {
+            remove(key);
+            save(key, DEFAULTS[key]());
+          });
+        }
+
+        function exportJSON() {
+          const payload = {
+            app: "Ad Controller",
+            schemaVersion: 3,
+            exportedAt: new Date().toISOString(),
+            data: {}
+          };
+          Object.values(STORAGE_KEYS).forEach((key) => {
+            payload.data[key] = read(key);
+          });
+          return JSON.stringify(payload, null, 2);
+        }
+
+        function importJSON(jsonString) {
+          let parsed;
+          try {
+            parsed = JSON.parse(jsonString);
+          } catch {
+            return { ok: false, message: "Invalid JSON syntax." };
+          }
+          const source = parsed && typeof parsed.data === "object" ? parsed.data : parsed;
+          if (!source || typeof source !== "object") {
+            return { ok: false, message: "JSON must contain a valid backup object." };
+          }
+          let importedCount = 0;
+          Object.values(STORAGE_KEYS).forEach((key) => {
+            if (Object.prototype.hasOwnProperty.call(source, key)) {
+              save(key, source[key]);
+              importedCount++;
+            }
+          });
+          if (importedCount === 0) {
+            return { ok: false, message: "No recognized Ad Controller keys found in JSON." };
+          }
+          return { ok: true, message: `Imported ${importedCount} storage collections successfully.` };
+        }
+
+        function runRecoveryCheck() {
+          const available = checkAvailability();
+          let repaired = 0;
+          Object.values(STORAGE_KEYS).forEach((key) => {
+            try {
+              const raw = available ? window.localStorage.getItem(key) : memoryFallback[key];
+              if (raw !== null && raw !== undefined) {
+                JSON.parse(raw);
+              } else {
+                save(key, DEFAULTS[key]());
+                repaired++;
+              }
+            } catch {
+              save(key, DEFAULTS[key]());
+              repaired++;
+            }
+          });
+          return { available, repaired };
+        }
+
+        checkAvailability();
+
+        return {
+          isAvailable: () => storageAvailable,
+          read,
+          save,
+          remove,
+          resetAll,
+          exportJSON,
+          importJSON,
+          runRecoveryCheck
+        };
+      })();
+
+      /* =========================================================
+         4. APPLICATION STATE (MULTI-AUTOMATION)
+      ========================================================= */
+      const state = {
+        settings: StorageDB.read(STORAGE_KEYS.APP_SETTINGS),
+        pages: StorageDB.read(STORAGE_KEYS.MANAGED_PAGES),
+        automationConfig: StorageDB.read(STORAGE_KEYS.AUTOMATION_CONFIG),
+        sessionHistory: StorageDB.read(STORAGE_KEYS.SESSION_HISTORY),
+        analytics: StorageDB.read(STORAGE_KEYS.ANALYTICS_CACHE),
+        lastSession: StorageDB.read(STORAGE_KEYS.LAST_SESSION),
+        wakeLock: null,
+        adsterraAutoSyncId: null,
+        masterRafId: null,
+        lastProgressPaintMs: 0,
+        lastBgScrollSyncMs: 0,
+        runtimes: {}
+      };
+
+      function createRuntimeObj() {
+        return {
+          status: "idle", // "idle" | "running" | "paused"
+          timerId: null,
+          sessionId: null,
+          sessionStartedAt: null,
+          lastTickMs: 0,
+          pageLoadedAtMs: 0,
+          elapsedSeconds: 0,
+          countdownSeconds: 0,
+          scrollProgress: 0,
+          sessionVisits: 0,
+          currentPage: null,
+          currentIndex: -1,
+          navHistory: []
+        };
+      }
+
+      function getInstance(id) {
+        return state.automationConfig.instances.find((i) => i.id === id) || state.automationConfig.instances[0];
+      }
+
+      function getActiveInstance() {
+        return getInstance(state.automationConfig.activeInstanceId);
+      }
+
+      function getRuntime(id) {
+        if (!state.runtimes[id]) {
+          state.runtimes[id] = createRuntimeObj();
+        }
+        return state.runtimes[id];
+      }
+
+      function getRunningCount() {
+        return state.automationConfig.instances.filter((inst) => getRuntime(inst.id).status === "running").length;
+      }
+
+      function getPausedCount() {
+        return state.automationConfig.instances.filter((inst) => getRuntime(inst.id).status === "paused").length;
+      }
+
+      function getTotalElapsedSeconds() {
+        return state.automationConfig.instances.reduce((sum, inst) => sum + (getRuntime(inst.id).elapsedSeconds || 0), 0);
+      }
+
+      function reloadStateFromStorage() {
+        state.settings = StorageDB.read(STORAGE_KEYS.APP_SETTINGS);
+        state.pages = StorageDB.read(STORAGE_KEYS.MANAGED_PAGES);
+        state.automationConfig = StorageDB.read(STORAGE_KEYS.AUTOMATION_CONFIG);
+        state.sessionHistory = StorageDB.read(STORAGE_KEYS.SESSION_HISTORY);
+        state.analytics = StorageDB.read(STORAGE_KEYS.ANALYTICS_CACHE);
+        state.lastSession = StorageDB.read(STORAGE_KEYS.LAST_SESSION);
+        ensureViewerElements();
+      }
+
+      /* =========================================================
+         5. DEDICATED VIEWER DOM MOUNTING (PARALLEL IFRAMES)
+      ========================================================= */
+      function ensureViewerElements() {
+        const stage = document.getElementById("viewers-stage");
+        if (!stage) return;
+
+        const validIds = new Set(state.automationConfig.instances.map((i) => i.id));
+
+        Array.from(stage.children).forEach((el) => {
+          if (!validIds.has(el.dataset.instanceId)) {
+            el.remove();
+          }
+        });
+
+        state.automationConfig.instances.forEach((inst) => {
+          let wrap = stage.querySelector(`.viewer-frame-wrap[data-instance-id="${inst.id}"]`);
+          if (!wrap) {
+            wrap = document.createElement("div");
+            wrap.className = "viewer-frame-wrap";
+            wrap.dataset.instanceId = inst.id;
+            wrap.innerHTML = `
+              <div class="viewer-scroll-canvas">
+                <iframe class="viewer-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="no-referrer" title="${escapeHtml(inst.name)}"></iframe>
+              </div>
+              <div class="viewer-placeholder">
+                <i class="fa-solid fa-display"></i>
+                <strong>${escapeHtml(inst.name)} Idle</strong>
+                <span>Start this automation to load enabled websites and smoothly scroll them top to bottom.</span>
+              </div>
+            `;
+            stage.appendChild(wrap);
+          }
+          wrap.classList.toggle("active-viewer", inst.id === state.automationConfig.activeInstanceId);
+        });
+      }
+
+      function getViewerParts(id) {
+        const wrap = document.querySelector(`#viewers-stage .viewer-frame-wrap[data-instance-id="${id}"]`);
+        if (!wrap) return null;
+        return {
+          wrap,
+          canvas: wrap.querySelector(".viewer-scroll-canvas"),
+          iframe: wrap.querySelector(".viewer-frame"),
+          placeholder: wrap.querySelector(".viewer-placeholder")
+        };
+      }
+
+      /* =========================================================
+         6. WAKE LOCK & CENTRALIZED 60 FPS ULTRA-SMOOTH SCROLL ENGINE
+      ========================================================= */
+      async function syncWakeLock() {
+        if (getRunningCount() > 0) {
+          try {
+            if ("wakeLock" in navigator && !state.wakeLock) {
+              state.wakeLock = await navigator.wakeLock.request("screen");
+              state.wakeLock.addEventListener("release", () => {
+                state.wakeLock = null;
+              });
+            }
+          } catch {}
+        } else {
+          try {
+            if (state.wakeLock) {
+              state.wakeLock.release();
+              state.wakeLock = null;
+            }
+          } catch {
+            state.wakeLock = null;
+          }
+        }
+      }
+
+      function updateScrollProgressUI(pct) {
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        const fill = document.getElementById("scroll-progress-fill");
+        const label = document.getElementById("scroll-progress-pct");
+        if (fill) fill.style.width = clamped + "%";
+        if (label) label.textContent = clamped + "%";
+      }
+
+      function resetScrollPosition(id) {
+        const parts = getViewerParts(id);
+        const rt = getRuntime(id);
+        if (parts) {
+          parts.wrap.scrollTop = 0;
+          try {
+            if (parts.iframe && parts.iframe.contentWindow) {
+              parts.iframe.contentWindow.scrollTo(0, 0);
+            }
+          } catch {}
+        }
+        rt.scrollProgress = 0;
+        if (id === state.automationConfig.activeInstanceId) {
+          updateScrollProgressUI(0);
+        }
+      }
+
+      function applyScrollPosition(id, smoothProgress) {
+        const parts = getViewerParts(id);
+        if (!parts) return;
+
+        let scrolledInner = false;
+        try {
+          if (parts.iframe && parts.iframe.contentWindow && parts.iframe.contentDocument) {
+            const doc = parts.iframe.contentDocument;
+            const maxInner = Math.max(
+              doc.body ? doc.body.scrollHeight : 0,
+              doc.documentElement ? doc.documentElement.scrollHeight : 0
+            ) - parts.iframe.clientHeight;
+            if (maxInner > 0) {
+              parts.iframe.contentWindow.scrollTo(0, maxInner * smoothProgress);
+              scrolledInner = true;
+            }
+          }
+        } catch {}
+
+        if (!scrolledInner && parts.wrap) {
+          const maxOuter = parts.wrap.scrollHeight - parts.wrap.clientHeight;
+          if (maxOuter > 0) {
+            const targetTop = maxOuter * smoothProgress;
+            if (Math.abs(parts.wrap.scrollTop - targetTop) >= 0.5) {
+              parts.wrap.scrollTop = targetTop;
+            }
+          }
+        }
+      }
+
+      function ensureMasterScrollLoop() {
+        if (state.masterRafId !== null) return;
+
+        function scrollFrame(timestamp) {
+          const now = Date.now();
+          let anyRunning = false;
+          const activeId = state.automationConfig.activeInstanceId;
+          const syncBackgroundThisFrame = (timestamp - state.lastBgScrollSyncMs) >= 350;
+          if (syncBackgroundThisFrame) state.lastBgScrollSyncMs = timestamp;
+
+          state.automationConfig.instances.forEach((inst) => {
+            const rt = getRuntime(inst.id);
+            if (rt.status !== "running") return;
+            anyRunning = true;
+
+            if (!inst.autoScroll) return;
+
+            const durationMs = Math.max(1000, inst.intervalSeconds * 1000);
+            const elapsedMs = now - rt.pageLoadedAtMs;
+            const rawProgress = Math.max(0, Math.min(1, elapsedMs / durationMs));
+            // Smooth sine ease-in-out curve for zero-jank scrolling
+            const smoothProgress = -(Math.cos(Math.PI * rawProgress) - 1) / 2;
+            rt.scrollProgress = rawProgress * 100;
+
+            // Active viewer gets full 60 FPS; hidden background viewers sync every 350ms to prevent layout thrashing
+            if (inst.id === activeId || syncBackgroundThisFrame) {
+              applyScrollPosition(inst.id, smoothProgress);
+            }
+          });
+
+          if (timestamp - state.lastProgressPaintMs >= 80) {
+            state.lastProgressPaintMs = timestamp;
+            const activeRt = getRuntime(activeId);
+            updateScrollProgressUI(activeRt.scrollProgress);
+          }
+
+          if (anyRunning) {
+            state.masterRafId = requestAnimationFrame(scrollFrame);
+          } else {
+            state.masterRafId = null;
+          }
+        }
+
+        state.masterRafId = requestAnimationFrame(scrollFrame);
+      }
+
+      function startAutoScrollForInstance(id) {
+        const inst = getInstance(id);
+        const rt = getRuntime(id);
+        const parts = getViewerParts(id);
+        if (!inst || !parts) return;
+
+        if (!inst.autoScroll) {
+          parts.canvas.classList.remove("tall-scroll");
+          rt.scrollProgress = 0;
+          if (id === state.automationConfig.activeInstanceId) updateScrollProgressUI(0);
+          return;
+        }
+
+        parts.canvas.classList.add("tall-scroll");
+        resetScrollPosition(id);
+        rt.pageLoadedAtMs = Date.now();
+        ensureMasterScrollLoop();
+      }
+
+      /* =========================================================
+         7. PARALLEL AUTOMATION ENGINE + MASTER ALL CONTROLS
+      ========================================================= */
+      function getValidEnabledPages() {
+        return state.pages
+          .filter((p) => p.enabled && validateUrl(p.url).valid)
+          .sort((a, b) => a.order - b.order);
+      }
+
+      function clearAutomationTimer(id) {
+        const rt = getRuntime(id);
+        if (rt.timerId !== null) {
+          clearInterval(rt.timerId);
+          rt.timerId = null;
+        }
+      }
+
+      function pickNextPage(inst, rt, enabledPages) {
+        if (enabledPages.length === 0) return null;
+        if (enabledPages.length === 1) {
+          return { page: enabledPages[0], index: 0 };
+        }
+        if (inst.shuffle) {
+          const candidates = enabledPages.filter((p) => !rt.currentPage || p.id !== rt.currentPage.id);
+          const pool = candidates.length > 0 ? candidates : enabledPages;
+          const chosen = pool[Math.floor(Math.random() * pool.length)];
+          const idx = enabledPages.findIndex((p) => p.id === chosen.id);
+          return { page: chosen, index: idx };
+        } else {
+          const nextIdx = (rt.currentIndex + 1) % enabledPages.length;
+          return { page: enabledPages[nextIdx], index: nextIdx };
+        }
+      }
+
+      function saveLastSessionSnapshot() {
+        const runningIds = state.automationConfig.instances
+          .filter((inst) => inst.keepRunning && getRuntime(inst.id).status === "running")
+          .map((inst) => inst.id);
+
+        const activeRt = getRuntime(state.automationConfig.activeInstanceId);
+        const snapshot = {
+          updatedAt: new Date().toISOString(),
+          runningInstanceIds: runningIds,
+          activeStatus: activeRt.status
+        };
+        state.lastSession = snapshot;
+        StorageDB.save(STORAGE_KEYS.LAST_SESSION, snapshot);
+      }
+
+      function loadPageInViewer(id, page, index, totalEnabled) {
+        const check = validateUrl(page.url);
+        if (!check.valid) return;
+
+        const rt = getRuntime(id);
+        rt.currentPage = page;
+        rt.currentIndex = index;
+        rt.sessionVisits += 1;
+
+        const nowIso = new Date().toISOString();
+        const parts = getViewerParts(id);
+
+        if (parts) {
+          const sep = check.normalized.includes("?") ? "&" : "?";
+          parts.iframe.src = totalEnabled === 1 ? `${check.normalized}${sep}_t=${Date.now()}` : check.normalized;
+          parts.placeholder.style.display = "none";
+        }
+
+        startAutoScrollForInstance(id);
+
+        const entry = {
+          pageId: page.id,
+          title: page.title || `Page ${page.order}`,
+          url: check.normalized,
+          visitedAt: nowIso,
+          step: `${index + 1} / ${totalEnabled}`
+        };
+        rt.navHistory.unshift(entry);
+        if (rt.navHistory.length > 50) rt.navHistory.pop();
+
+        state.analytics.localTotalVisits += 1;
+        if (!state.analytics.pageStats[page.id]) {
+          state.analytics.pageStats[page.id] = {
+            title: entry.title,
+            url: check.normalized,
+            visits: 0,
+            lastVisitedAt: null
+          };
+        }
+        state.analytics.pageStats[page.id].title = entry.title;
+        state.analytics.pageStats[page.id].url = check.normalized;
+        state.analytics.pageStats[page.id].visits += 1;
+        state.analytics.pageStats[page.id].lastVisitedAt = nowIso;
+        StorageDB.save(STORAGE_KEYS.ANALYTICS_CACHE, state.analytics);
+
+        saveLastSessionSnapshot();
+        renderDashboard();
+        renderAnalytics();
+      }
+
+      function tickAutomation(id) {
+        const inst = getInstance(id);
+        const rt = getRuntime(id);
+        if (!inst || rt.status !== "running") return;
+
+        const now = Date.now();
+        const deltaSec = Math.max(1, Math.floor((now - rt.lastTickMs) / 1000));
+        rt.lastTickMs = now;
+        rt.elapsedSeconds += deltaSec;
+
+        const enabledPages = getValidEnabledPages();
+        if (enabledPages.length === 0) {
+          stopAutomation(id);
+          return;
+        }
+
+        rt.countdownSeconds -= deltaSec;
+        if (rt.countdownSeconds <= 0) {
+          const picked = pickNextPage(inst, rt, enabledPages);
+          if (picked) {
+            loadPageInViewer(id, picked.page, picked.index, enabledPages.length);
+            rt.countdownSeconds = inst.intervalSeconds;
+          }
+        }
+
+        renderRuntimeUI();
+      }
+
+      function startAutomation(id, isAutoResume = false) {
+        const inst = getInstance(id);
+        const rt = getRuntime(id);
+        if (!inst || rt.status === "running") return;
+
+        const enabledPages = getValidEnabledPages();
+        if (enabledPages.length === 0) {
+          if (!isAutoResume) {
+            showToast("Configure and enable at least one valid URL in Page Manager first.", "error");
+            switchSection("pages");
+          }
+          return;
+        }
+
+        ensureViewerElements();
+        clearAutomationTimer(id);
+
+        rt.status = "running";
+        rt.sessionId = "sess_" + id + "_" + Date.now();
+        rt.sessionStartedAt = new Date().toISOString();
+        rt.elapsedSeconds = 0;
+        rt.sessionVisits = 0;
+        rt.currentIndex = -1;
+        rt.currentPage = null;
+        rt.navHistory = [];
+        rt.lastTickMs = Date.now();
+        rt.countdownSeconds = inst.intervalSeconds;
+
+        const first = pickNextPage(inst, rt, enabledPages);
+        if (first) {
+          loadPageInViewer(id, first.page, first.index, enabledPages.length);
+        }
+
+        syncWakeLock();
+        ensureMasterScrollLoop();
+        rt.timerId = setInterval(() => tickAutomation(id), 1000);
+        saveLastSessionSnapshot();
+        renderAll();
+      }
+
+      function pauseAutomation(id) {
+        const inst = getInstance(id);
+        const rt = getRuntime(id);
+        if (!inst || rt.status !== "running") return;
+        clearAutomationTimer(id);
+        rt.status = "paused";
+        syncWakeLock();
+        saveLastSessionSnapshot();
+        renderAll();
+      }
+
+      function resumeAutomation(id) {
+        const inst = getInstance(id);
+        const rt = getRuntime(id);
+        if (!inst || rt.status !== "paused") return;
+        const enabledPages = getValidEnabledPages();
+        if (enabledPages.length === 0) {
+          stopAutomation(id);
+          return;
+        }
+        clearAutomationTimer(id);
+        rt.status = "running";
+        rt.lastTickMs = Date.now();
+        syncWakeLock();
+        startAutoScrollForInstance(id);
+        rt.timerId = setInterval(() => tickAutomation(id), 1000);
+        saveLastSessionSnapshot();
+        renderAll();
+      }
+
+      function stopAutomation(id) {
+        const inst = getInstance(id);
+        const rt = getRuntime(id);
+        if (!inst || rt.status === "idle") return;
+
+        clearAutomationTimer(id);
+
+        const completedSession = {
+          id: rt.sessionId || "sess_" + Date.now(),
+          automationName: inst.name,
+          startedAt: rt.sessionStartedAt || new Date().toISOString(),
+          endedAt: new Date().toISOString(),
+          durationSeconds: rt.elapsedSeconds,
+          visits: rt.sessionVisits,
+          mode: inst.shuffle ? "Shuffled" : "Sequential",
+          intervalSeconds: inst.intervalSeconds
+        };
+
+        state.sessionHistory.unshift(completedSession);
+        if (state.sessionHistory.length > 100) {
+          state.sessionHistory = state.sessionHistory.slice(0, 100);
+        }
+        StorageDB.save(STORAGE_KEYS.SESSION_HISTORY, state.sessionHistory);
+
+        rt.status = "idle";
+        rt.elapsedSeconds = 0;
+        rt.countdownSeconds = 0;
+        rt.sessionVisits = 0;
+        rt.currentPage = null;
+        rt.currentIndex = -1;
+
+        syncWakeLock();
+        saveLastSessionSnapshot();
+        resetScrollPosition(id);
+
+        const parts = getViewerParts(id);
+        if (parts) {
+          parts.iframe.src = "about:blank";
+          parts.canvas.classList.remove("tall-scroll");
+          parts.placeholder.style.display = "flex";
+        }
+
+        renderAll();
+      }
+
+      // Master Dashboard All Automation Controls
+      function startAllAutomations() {
+        const enabledPages = getValidEnabledPages();
+        if (enabledPages.length === 0) {
+          showToast("Configure and enable at least one valid URL in Page Manager first.", "error");
+          switchSection("pages");
+          return;
+        }
+        state.automationConfig.instances.forEach((inst) => {
+          const rt = getRuntime(inst.id);
+          if (rt.status === "paused") {
+            resumeAutomation(inst.id);
+          } else if (rt.status === "idle") {
+            startAutomation(inst.id, false);
+          }
+        });
+      }
+
+      function pauseAllAutomations() {
+        state.automationConfig.instances.forEach((inst) => {
+          if (getRuntime(inst.id).status === "running") {
+            pauseAutomation(inst.id);
+          }
+        });
+      }
+
+      function stopAllAutomations() {
+        state.automationConfig.instances.forEach((inst) => {
+          if (getRuntime(inst.id).status !== "idle") {
+            stopAutomation(inst.id);
+          }
+        });
+      }
+
+      /* =========================================================
+         8. MULTI-AUTOMATION MANAGEMENT (UNLIMITED INSTANCES)
+      ========================================================= */
+      function addNewAutomation() {
+        const nextNum = state.automationConfig.instances.length + 1;
+        const newInst = createDefaultAutomationInstance(nextNum);
+        state.automationConfig.instances.push(newInst);
+        state.automationConfig.activeInstanceId = newInst.id;
+        StorageDB.save(STORAGE_KEYS.AUTOMATION_CONFIG, state.automationConfig);
+        ensureViewerElements();
+        renderAll();
+      }
+
+      function selectAutomationInstance(id) {
+        if (!state.automationConfig.instances.some((i) => i.id === id)) return;
+        state.automationConfig.activeInstanceId = id;
+        StorageDB.save(STORAGE_KEYS.AUTOMATION_CONFIG, state.automationConfig);
+        ensureViewerElements();
+        renderAll();
+      }
+
+      function deleteActiveAutomation() {
+        if (state.automationConfig.instances.length <= 1) return;
+        const inst = getActiveInstance();
+        if (!window.confirm(`Delete "${inst.name}"?`)) return;
+
+        if (getRuntime(inst.id).status !== "idle") {
+          stopAutomation(inst.id);
+        }
+        delete state.runtimes[inst.id];
+
+        state.automationConfig.instances = state.automationConfig.instances.filter((i) => i.id !== inst.id);
+        state.automationConfig.activeInstanceId = state.automationConfig.instances[0].id;
+        StorageDB.save(STORAGE_KEYS.AUTOMATION_CONFIG, state.automationConfig);
+        ensureViewerElements();
+        renderAll();
+      }
+
+      /* =========================================================
+         9. ADSTERRA LIVE API SYNC
+      ========================================================= */
+      function getAdsterraDateRange() {
+        const end = new Date();
+        const start = new Date();
+        start.setDate(end.getDate() - 30);
+        const fmt = (d) => d.toISOString().slice(0, 10);
+        return { startDate: fmt(start), finishDate: fmt(end) };
+      }
+
+      async function syncAdsterraReport(silent = false) {
+        const input = document.getElementById("proxy-endpoint-input");
+        const baseEndpoint = (input && input.value.trim()) ? input.value.trim() : (state.settings.proxyEndpoint || ADSTERRA_DEFAULT_ENDPOINT);
+        const check = validateUrl(baseEndpoint);
+
+        if (!check.valid) {
+          if (!silent) showToast("Enter a valid Adsterra API or proxy URL.", "error");
+          return;
+        }
+
+        state.settings.proxyEndpoint = check.normalized;
+        state.settings.updatedAt = new Date().toISOString();
+        StorageDB.save(STORAGE_KEYS.APP_SETTINGS, state.settings);
+
+        const btnDash = document.getElementById("dash-btn-sync-adsterra");
+        const btnAn = document.getElementById("btn-sync-adsterra");
+        if (!silent) {
+          [btnDash, btnAn].forEach((b) => {
+            if (b) {
+              b.disabled = true;
+              b.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Syncing`;
+            }
+          });
+        }
+
+        try {
+          const { startDate, finishDate } = getAdsterraDateRange();
+          const urlObj = new URL(check.normalized);
+          if (!urlObj.searchParams.has("start_date")) {
+            urlObj.searchParams.set("start_date", startDate);
+            urlObj.searchParams.set("finish_date", finishDate);
+          }
+
+          const response = await fetch(urlObj.href, {
+            method: "GET",
+            headers: {
+              "Accept": "application/json",
+              "X-API-Key": ADSTERRA_API_KEY
+            },
+            cache: "no-store"
+          });
+
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+          const data = await response.json();
+          let impressions = 0, clicks = 0, revenue = 0, ecpm = 0, ctr = 0;
+
+          if (Array.isArray(data.items)) {
+            data.items.forEach((row) => {
+              impressions += Number(row.impression || row.impressions || 0);
+              clicks += Number(row.clicks || 0);
+              revenue += Number(row.revenue || 0);
+            });
+            ecpm = impressions > 0 ? (revenue / impressions) * 1000 : 0;
+            ctr = impressions > 0 ? (clicks / impressions) * 100 : 0;
+          } else {
+            impressions = Number(data.impressions ?? data.impression ?? 0);
+            revenue = Number(data.revenue ?? 0);
+            ecpm = Number(data.ecpm ?? data.cpm ?? (impressions > 0 ? (revenue / impressions) * 1000 : 0));
+            ctr = Number(data.ctr ?? 0);
+          }
+
+          state.analytics.adsterraReport = {
+            impressions: Number.isFinite(impressions) ? impressions : 0,
+            revenue: Number.isFinite(revenue) ? revenue : 0,
+            ecpm: Number.isFinite(ecpm) ? ecpm : 0,
+            ctr: Number.isFinite(ctr) ? ctr : 0,
+            syncedAt: new Date().toISOString()
+          };
+          StorageDB.save(STORAGE_KEYS.ANALYTICS_CACHE, state.analytics);
+          if (!silent) showToast("Adsterra live stats synchronized.", "success");
+          renderAnalytics();
+          renderDashboard();
+        } catch (err) {
+          if (!silent) {
+            showToast(`Adsterra sync error (${err.message}). Open inside Android WebView or use a proxy.`, "warning");
+          }
+        } finally {
+          if (!silent) {
+            if (btnDash) {
+              btnDash.disabled = false;
+              btnDash.innerHTML = `<i class="fa-solid fa-rotate"></i> Sync Now`;
+            }
+            if (btnAn) {
+              btnAn.disabled = false;
+              btnAn.innerHTML = `<i class="fa-solid fa-rotate"></i> Sync`;
+            }
+          }
+        }
+      }
+
+      /* =========================================================
+         10. UI RENDERING FUNCTIONS (WITH LIVE ANIMATIONS)
+      ========================================================= */
+      function switchSection(sectionName) {
+        const valid = ["dashboard", "pages", "automation", "analytics"];
+        const target = valid.includes(sectionName) ? sectionName : "dashboard";
+
+        document.querySelectorAll(".section").forEach((el) => {
+          el.classList.toggle("active", el.id === `section-${target}`);
+        });
+
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.section === target);
+        });
+
+        state.settings.activeSection = target;
+        StorageDB.save(STORAGE_KEYS.APP_SETTINGS, state.settings);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function renderAutoTabsBar() {
+        const bar = document.getElementById("auto-tabs-bar");
+        if (!bar) return;
+
+        bar.innerHTML = state.automationConfig.instances.map((inst) => {
+          const rt = getRuntime(inst.id);
+          const isActive = inst.id === state.automationConfig.activeInstanceId;
+          const dotClass = rt.status === "running" ? "running" : (rt.status === "paused" ? "paused" : "");
+          return `
+            <button type="button" class="auto-tab-btn ${isActive ? "active" : ""}" data-instance-id="${escapeHtml(inst.id)}">
+              <span class="auto-tab-dot ${dotClass}"></span>
+              <span>${escapeHtml(inst.name)}</span>
+            </button>
+          `;
+        }).join("");
+      }
+
+      function renderDashboardAutoList() {
+        const list = document.getElementById("dash-all-automations-list");
+        if (!list) return;
+
+        list.innerHTML = state.automationConfig.instances.map((inst) => {
+          const rt = getRuntime(inst.id);
+          const dotClass = rt.status === "running" ? "running" : (rt.status === "paused" ? "paused" : "");
+          const pageLabel = rt.currentPage
+            ? `${rt.currentPage.title || rt.currentPage.url} • ${Math.max(0, rt.countdownSeconds)}s`
+            : `${inst.intervalSeconds}s • ${inst.shuffle ? "Shuffled" : "Sequential"} • ${rt.status.toUpperCase()}`;
+
+          const playPauseBtn = rt.status === "running"
+            ? `<button type="button" class="mini-btn pause dash-row-pause" data-id="${escapeHtml(inst.id)}" title="Pause"><i class="fa-solid fa-pause"></i></button>`
+            : `<button type="button" class="mini-btn play dash-row-start" data-id="${escapeHtml(inst.id)}" title="Start/Resume"><i class="fa-solid fa-play"></i></button>`;
+
+          const stopBtn = rt.status !== "idle"
+            ? `<button type="button" class="mini-btn stop dash-row-stop" data-id="${escapeHtml(inst.id)}" title="Stop"><i class="fa-solid fa-stop"></i></button>`
+            : "";
+
+          return `
+            <div class="dash-auto-row">
+              <div class="dash-auto-info dash-row-open" data-id="${escapeHtml(inst.id)}">
+                <div class="dash-auto-name">
+                  <span class="auto-tab-dot ${dotClass}"></span>
+                  <span>${escapeHtml(inst.name)}</span>
+                </div>
+                <div class="dash-auto-meta">${escapeHtml(pageLabel)}</div>
+              </div>
+              <div class="dash-auto-actions">
+                ${playPauseBtn}
+                ${stopBtn}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderRuntimeUI() {
+        const inst = getActiveInstance();
+        const rt = getRuntime(inst.id);
+        const enabledPages = getValidEnabledPages();
+        const runningCount = getRunningCount();
+        const pausedCount = getPausedCount();
+        const totalInstances = state.automationConfig.instances.length;
+
+        const pill = document.getElementById("header-status-pill");
+        const pillText = document.getElementById("header-status-text");
+        if (pill && pillText) {
+          pill.className = "status-pill";
+          if (runningCount > 0) {
+            pill.classList.add("running");
+            pillText.textContent = runningCount > 1 ? `${runningCount} Running` : "Running";
+          } else if (pausedCount > 0) {
+            pill.classList.add("paused");
+            pillText.textContent = "Paused";
+          } else {
+            pillText.textContent = "Idle";
+          }
+        }
+
+        // Dashboard All Automation Controller
+        const masterBadge = document.getElementById("dash-master-badge");
+        masterBadge.className = "badge";
+        if (runningCount === totalInstances && totalInstances > 0) {
+          masterBadge.classList.add("badge-green");
+          masterBadge.textContent = "All Running";
+        } else if (runningCount > 0) {
+          masterBadge.classList.add("badge-green");
+          masterBadge.textContent = `${runningCount} Active`;
+        } else if (pausedCount > 0) {
+          masterBadge.classList.add("badge-amber");
+          masterBadge.textContent = "Paused";
+        } else {
+          masterBadge.classList.add("badge-blue");
+          masterBadge.textContent = "Idle";
+        }
+
+        updateAnimatedValue("dash-running-count", `${runningCount} / ${totalInstances}`);
+        updateAnimatedValue("dash-paused-count", String(pausedCount));
+        document.getElementById("dash-session-timer").textContent = formatDuration(getTotalElapsedSeconds());
+
+        document.getElementById("dash-btn-start-all").disabled = runningCount === totalInstances;
+        document.getElementById("dash-btn-pause-all").disabled = runningCount === 0;
+        document.getElementById("dash-btn-stop-all").disabled = runningCount === 0 && pausedCount === 0;
+
+        renderDashboardAutoList();
+
+        // Active Automation Section UI
+        const timerStr = formatDuration(rt.elapsedSeconds);
+        const countdownStr = rt.status === "running" ? `${Math.max(0, rt.countdownSeconds)}s` : "--";
+
+        document.getElementById("auto-timer").textContent = timerStr;
+        document.getElementById("auto-countdown").textContent = countdownStr;
+        document.getElementById("auto-step-counter").textContent = rt.currentIndex >= 0
+          ? `${rt.currentIndex + 1} / ${enabledPages.length}`
+          : `0 / ${enabledPages.length}`;
+
+        const autoBadge = document.getElementById("auto-status-badge");
+        autoBadge.className = "badge";
+        if (rt.status === "running") {
+          autoBadge.classList.add("badge-green");
+          autoBadge.textContent = "Running";
+        } else if (rt.status === "paused") {
+          autoBadge.classList.add("badge-amber");
+          autoBadge.textContent = "Paused";
+        } else {
+          autoBadge.classList.add("badge-blue");
+          autoBadge.textContent = "Idle";
+        }
+
+        document.getElementById("auto-btn-start").disabled = rt.status !== "idle";
+        document.getElementById("auto-btn-pause").disabled = rt.status !== "running";
+        document.getElementById("auto-btn-resume").disabled = rt.status !== "paused";
+        document.getElementById("auto-btn-stop").disabled = rt.status === "idle";
+
+        const extLink = document.getElementById("viewer-external-link");
+        if (extLink) {
+          if (rt.currentPage && rt.currentPage.url) {
+            extLink.href = rt.currentPage.url;
+            extLink.style.display = "inline-flex";
+          } else {
+            extLink.style.display = "none";
+          }
+        }
+
+        renderAutoTabsBar();
+        renderNavHistory();
+      }
+
+      function renderDashboard() {
+        const configuredCount = state.pages.filter((p) => p.url.trim() !== "").length;
+        const enabledValidCount = getValidEnabledPages().length;
+
+        updateAnimatedValue("dash-configured-pages", `${configuredCount} / ${PAGE_SLOT_COUNT}`, true);
+        document.getElementById("dash-enabled-pages").textContent = `${enabledValidCount} enabled & valid`;
+        updateAnimatedValue("dash-total-visits", String(state.analytics.localTotalVisits), true);
+        updateAnimatedValue("dash-total-sessions", String(state.sessionHistory.length), true);
+        updateAnimatedValue("dash-total-automations", String(state.automationConfig.instances.length), true);
+
+        const lastSessLabel = document.getElementById("dash-last-session-label");
+        if (state.lastSession && state.lastSession.updatedAt) {
+          lastSessLabel.textContent = `Last: ${formatTimestamp(state.lastSession.updatedAt)}`;
+        } else {
+          lastSessLabel.textContent = "No sessions recorded";
+        }
+
+        const rep = state.analytics.adsterraReport;
+        updateAnimatedValue("dash-ad-impressions", rep.impressions !== null ? rep.impressions.toLocaleString() : "—", true);
+        updateAnimatedValue("dash-verified-revenue", rep.revenue !== null ? `$${rep.revenue.toFixed(2)}` : "—", true);
+        updateAnimatedValue("dash-ad-ecpm", rep.ecpm !== null ? `$${rep.ecpm.toFixed(2)}` : "—", true);
+        updateAnimatedValue("dash-ad-ctr", rep.ctr !== null ? `${rep.ctr.toFixed(2)}%` : "—", true);
+        document.getElementById("dash-sync-status").textContent =
+          rep.syncedAt ? formatTimestamp(rep.syncedAt) : "Not synced yet";
+
+        renderRuntimeUI();
+      }
+
+      function renderPageManager() {
+        const container = document.getElementById("pages-list-container");
+        if (!container) return;
+
+        container.innerHTML = state.pages.map((page, index) => {
+          const v = validateUrl(page.url);
+          const urlClass = v.empty ? "" : (v.valid ? "valid" : "invalid");
+          const msgClass = v.empty ? "" : (v.valid ? "ok" : "error");
+          const msgText = v.empty
+            ? "Optional slot — leave blank or enter a valid https:// URL"
+            : (v.valid ? `<i class="fa-solid fa-circle-check"></i> Valid URL` : `<i class="fa-solid fa-circle-exclamation"></i> ${escapeHtml(v.reason)}`);
+
+          return `
+            <div class="page-entry-card ${page.enabled ? "" : "disabled-entry"}" data-index="${index}">
+              <div class="page-entry-top">
+                <span class="slot-badge"><i class="fa-solid fa-hashtag"></i> Page ${index + 1}</span>
+                <div class="order-controls">
+                  <button type="button" class="icon-btn btn-move-up" data-index="${index}" title="Move Up" ${index === 0 ? "disabled" : ""}>
+                    <i class="fa-solid fa-arrow-up"></i>
+                  </button>
+                  <button type="button" class="icon-btn btn-move-down" data-index="${index}" title="Move Down" ${index === state.pages.length - 1 ? "disabled" : ""}>
+                    <i class="fa-solid fa-arrow-down"></i>
+                  </button>
+                  <label class="switch" title="Enable or disable page">
+                    <input type="checkbox" class="page-enabled-toggle" data-index="${index}" ${page.enabled ? "checked" : ""} />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="page-title-${index}">Page Title</label>
+                <input type="text" id="page-title-${index}" class="form-input page-title-input" data-index="${index}" placeholder="e.g. Blog Article" maxlength="80" value="${escapeHtml(page.title)}" />
+              </div>
+
+              <div class="form-group" style="margin-bottom:10px;">
+                <label class="form-label" for="page-url-${index}">Page URL</label>
+                <input type="url" id="page-url-${index}" class="form-input page-url-input ${urlClass}" data-index="${index}" placeholder="https://example.com" value="${escapeHtml(page.url)}" />
+                <div class="validation-msg ${msgClass}" id="page-validation-${index}">${msgText}</div>
+              </div>
+
+              <div class="btn-row">
+                <button type="button" class="btn btn-outline btn-sm btn-preview-page" data-index="${index}" style="flex:1;">
+                  <i class="fa-solid fa-eye"></i> Preview
+                </button>
+                <button type="button" class="btn btn-outline btn-sm btn-clear-page" data-index="${index}" style="flex:0 1 auto;">
+                  <i class="fa-solid fa-eraser"></i> Clear
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderAutomationSettings() {
+        const inst = getActiveInstance();
+        document.getElementById("auto-config-heading").textContent = inst.name;
+        document.getElementById("auto-name-input").value = inst.name;
+        document.getElementById("auto-interval-input").value = inst.intervalSeconds;
+        document.getElementById("auto-shuffle-toggle").checked = inst.shuffle;
+        document.getElementById("auto-scroll-toggle").checked = inst.autoScroll;
+        document.getElementById("auto-keepalive-toggle").checked = inst.keepRunning;
+
+        const delBtn = document.getElementById("btn-delete-automation");
+        if (delBtn) {
+          delBtn.style.display = state.automationConfig.instances.length > 1 ? "inline-flex" : "none";
+        }
+
+        document.querySelectorAll("#interval-presets .chip").forEach((chip) => {
+          chip.classList.toggle("active", Number(chip.dataset.seconds) === inst.intervalSeconds);
+        });
+      }
+
+      function renderNavHistory() {
+        const list = document.getElementById("nav-history-list");
+        if (!list) return;
+        const rt = getRuntime(state.automationConfig.activeInstanceId);
+        if (rt.navHistory.length === 0) {
+          list.innerHTML = `<div class="empty-state"><i class="fa-solid fa-clock"></i>No navigations recorded for this automation yet.</div>`;
+          return;
+        }
+        list.innerHTML = rt.navHistory.map((item) => `
+          <div class="list-item">
+            <div class="list-item-main">
+              <div class="list-item-title">${escapeHtml(item.title)}</div>
+              <div class="list-item-sub">${escapeHtml(item.url)}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+              <div class="badge badge-blue" style="margin-bottom:3px;">${escapeHtml(item.step)}</div>
+              <div style="font-size:10px;color:var(--text-muted);">${escapeHtml(formatTimestamp(item.visitedAt))}</div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderAnalytics() {
+        document.getElementById("an-total-visits").textContent = String(state.analytics.localTotalVisits);
+        document.getElementById("an-total-sessions").textContent = String(state.sessionHistory.length);
+
+        const statsList = document.getElementById("page-stats-list");
+        const statsEntries = Object.values(state.analytics.pageStats || {});
+        if (statsEntries.length === 0) {
+          statsList.innerHTML = `<div class="empty-state"><i class="fa-solid fa-chart-bar"></i>No local page visits recorded yet.</div>`;
+        } else {
+          statsEntries.sort((a, b) => (b.visits || 0) - (a.visits || 0));
+          statsList.innerHTML = statsEntries.map((st) => `
+            <div class="list-item">
+              <div class="list-item-main">
+                <div class="list-item-title">${escapeHtml(st.title || "Untitled Page")}</div>
+                <div class="list-item-sub">${escapeHtml(st.url || "")}</div>
+                <div class="list-item-sub">Last visit: ${escapeHtml(formatTimestamp(st.lastVisitedAt))}</div>
+              </div>
+              <span class="badge badge-blue">${Number(st.visits) || 0} visits</span>
+            </div>
+          `).join("");
+        }
+
+        const sessList = document.getElementById("session-history-list");
+        if (state.sessionHistory.length === 0) {
+          sessList.innerHTML = `<div class="empty-state"><i class="fa-solid fa-clock-rotate-left"></i>No completed sessions yet.</div>`;
+        } else {
+          sessList.innerHTML = state.sessionHistory.map((sess) => `
+            <div class="list-item">
+              <div class="list-item-main">
+                <div class="list-item-title">${escapeHtml(sess.automationName || "Automation")} • ${formatDuration(sess.durationSeconds)}</div>
+                <div class="list-item-sub">${escapeHtml(sess.mode || "Sequential")} • ${escapeHtml(formatTimestamp(sess.startedAt))} • ${Number(sess.visits) || 0} visits</div>
+              </div>
+              <button type="button" class="icon-btn btn-delete-session" data-id="${escapeHtml(sess.id)}" title="Delete session" style="width:30px;height:30px;">
+                <i class="fa-solid fa-trash-can" style="font-size:12px;"></i>
+              </button>
+            </div>
+          `).join("");
+        }
+
+        const proxyInput = document.getElementById("proxy-endpoint-input");
+        if (proxyInput && document.activeElement !== proxyInput) {
+          proxyInput.value = state.settings.proxyEndpoint || ADSTERRA_DEFAULT_ENDPOINT;
+        }
+
+        const rep = state.analytics.adsterraReport;
+        document.getElementById("ad-impressions").textContent =
+          rep.impressions !== null ? rep.impressions.toLocaleString() : "—";
+        document.getElementById("ad-revenue").textContent =
+          rep.revenue !== null ? `$${rep.revenue.toFixed(2)}` : "—";
+        document.getElementById("ad-ecpm").textContent =
+          rep.ecpm !== null ? `$${rep.ecpm.toFixed(2)}` : "—";
+        document.getElementById("ad-ctr").textContent =
+          rep.ctr !== null ? `${rep.ctr.toFixed(2)}%` : "—";
+        document.getElementById("ad-last-sync").textContent =
+          rep.syncedAt ? formatTimestamp(rep.syncedAt) : "Never synced";
+      }
+
+      function renderAll() {
+        renderDashboard();
+        renderPageManager();
+        renderAutomationSettings();
+        renderAnalytics();
+      }
+
+      /* =========================================================
+         11. PAGE MANAGER & STORAGE ACTIONS
+      ========================================================= */
+      function syncPageInputsToState() {
+        document.querySelectorAll(".page-title-input").forEach((input) => {
+          const idx = Number(input.dataset.index);
+          if (state.pages[idx]) state.pages[idx].title = input.value.trim();
+        });
+        document.querySelectorAll(".page-url-input").forEach((input) => {
+          const idx = Number(input.dataset.index);
+          if (state.pages[idx]) state.pages[idx].url = input.value.trim();
+        });
+        document.querySelectorAll(".page-enabled-toggle").forEach((toggle) => {
+          const idx = Number(toggle.dataset.index);
+          if (state.pages[idx]) state.pages[idx].enabled = toggle.checked;
+        });
+        state.pages.forEach((p, idx) => { p.order = idx + 1; });
+      }
+
+      function savePagesConfiguration() {
+        syncPageInputsToState();
+
+        let invalidEnabledCount = 0;
+        state.pages.forEach((p) => {
+          if (p.enabled && !validateUrl(p.url).valid) invalidEnabledCount++;
+        });
+
+        const res = StorageDB.save(STORAGE_KEYS.MANAGED_PAGES, state.pages);
+        if (!res.ok) {
+          showToast("Storage error: saved to temporary memory only.", "error");
+        } else if (invalidEnabledCount > 0) {
+          showToast(`Saved, but ${invalidEnabledCount} enabled page(s) have invalid URLs.`, "warning");
+        } else {
+          showToast("Page configuration saved to LocalStorage.", "success");
+        }
+        renderAll();
+      }
+
+      function openPreviewModal(index) {
+        syncPageInputsToState();
+        const page = state.pages[index];
+        if (!page) return;
+        const check = validateUrl(page.url);
+        if (!check.valid) {
+          showToast("Enter a valid http:// or https:// URL before previewing.", "error");
+          return;
+        }
+        document.getElementById("preview-modal-title").textContent = page.title || `Page ${index + 1} Preview`;
+        document.getElementById("preview-modal-url").textContent = check.normalized;
+        document.getElementById("preview-iframe").src = check.normalized;
+        document.getElementById("preview-open-external").href = check.normalized;
+        document.getElementById("preview-modal").classList.add("open");
+      }
+
+      function closePreviewModal() {
+        document.getElementById("preview-modal").classList.remove("open");
+        document.getElementById("preview-iframe").src = "about:blank";
+      }
+
+      function openStorageModal() {
+        const healthText = document.getElementById("storage-health-text");
+        healthText.textContent = StorageDB.isAvailable()
+          ? "LocalStorage is active across all 6 database keys."
+          : "LocalStorage is restricted by this WebView. Running in temporary memory fallback.";
+        document.getElementById("storage-json-output").value = StorageDB.exportJSON();
+        document.getElementById("storage-modal").classList.add("open");
+      }
+
+      function closeStorageModal() {
+        document.getElementById("storage-modal").classList.remove("open");
+      }
+
+      function downloadJsonBackup() {
+        const json = StorageDB.exportJSON();
+        document.getElementById("storage-json-output").value = json;
+        try {
+          const blob = new Blob([json], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `ad-controller-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast("JSON backup exported.", "success");
+        } catch {
+          showToast("Direct download blocked by WebView. Use Copy JSON instead.", "warning");
+        }
+      }
+
+      async function copyJsonBackup() {
+        const json = StorageDB.exportJSON();
+        const textarea = document.getElementById("storage-json-output");
+        textarea.value = json;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(json);
+            showToast("JSON copied to clipboard.", "success");
+          } else {
+            textarea.select();
+            document.execCommand("copy");
+            showToast("JSON copied to clipboard.", "success");
+          }
+        } catch {
+          textarea.select();
+          showToast("Select and copy the JSON text manually.", "info");
+        }
+      }
+
+      function stopAllAutomationsSilent() {
+        state.automationConfig.instances.forEach((inst) => {
+          clearAutomationTimer(inst.id);
+          state.runtimes[inst.id] = createRuntimeObj();
+        });
+        syncWakeLock();
+      }
+
+      function applyJsonImport(rawText) {
+        if (!rawText || !rawText.trim()) {
+          showToast("Paste or select a valid JSON backup first.", "error");
+          return;
+        }
+        stopAllAutomationsSilent();
+        const res = StorageDB.importJSON(rawText);
+        if (!res.ok) {
+          showToast(res.message, "error");
+          return;
+        }
+        reloadStateFromStorage();
+        renderAll();
+        document.getElementById("storage-json-output").value = StorageDB.exportJSON();
+        document.getElementById("storage-json-input").value = "";
+        showToast(res.message, "success");
+      }
+
+      function confirmAndResetAll() {
+        if (!window.confirm("Reset all Ad Controller settings, pages, automations, and history?")) return;
+        stopAllAutomationsSilent();
+        StorageDB.resetAll();
+        reloadStateFromStorage();
+        renderAll();
+        const output = document.getElementById("storage-json-output");
+        if (output) output.value = StorageDB.exportJSON();
+        showToast("All LocalStorage data has been reset to defaults.", "warning");
+      }
+
+      /* =========================================================
+         12. EVENT LISTENERS & LIFECYCLE
+      ========================================================= */
+      function bindEvents() {
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          btn.addEventListener("click", () => switchSection(btn.dataset.section));
+        });
+
+        document.getElementById("btn-open-storage").addEventListener("click", openStorageModal);
+        document.getElementById("btn-close-storage").addEventListener("click", closeStorageModal);
+        document.getElementById("storage-modal").addEventListener("click", (e) => {
+          if (e.target.id === "storage-modal") closeStorageModal();
+        });
+
+        document.getElementById("btn-close-preview").addEventListener("click", closePreviewModal);
+        document.getElementById("preview-modal").addEventListener("click", (e) => {
+          if (e.target.id === "preview-modal") closePreviewModal();
+        });
+
+        // Dashboard All Automation Controller Events
+        document.getElementById("dash-btn-start-all").addEventListener("click", startAllAutomations);
+        document.getElementById("dash-btn-pause-all").addEventListener("click", pauseAllAutomations);
+        document.getElementById("dash-btn-stop-all").addEventListener("click", stopAllAutomations);
+        document.getElementById("dash-btn-sync-adsterra").addEventListener("click", () => syncAdsterraReport(false));
+
+        // Dashboard Individual Row Quick Controls
+        document.getElementById("dash-all-automations-list").addEventListener("click", (e) => {
+          const startBtn = e.target.closest(".dash-row-start");
+          const pauseBtn = e.target.closest(".dash-row-pause");
+          const stopBtn = e.target.closest(".dash-row-stop");
+          const openRow = e.target.closest(".dash-row-open");
+
+          if (startBtn) {
+            const id = startBtn.dataset.id;
+            if (getRuntime(id).status === "paused") resumeAutomation(id);
+            else startAutomation(id, false);
+          } else if (pauseBtn) {
+            pauseAutomation(pauseBtn.dataset.id);
+          } else if (stopBtn) {
+            stopAutomation(stopBtn.dataset.id);
+          } else if (openRow) {
+            selectAutomationInstance(openRow.dataset.id);
+            switchSection("automation");
+          }
+        });
+
+        // Multi-Automation Switcher & Add/Delete
+        document.getElementById("btn-add-automation").addEventListener("click", addNewAutomation);
+        document.getElementById("btn-delete-automation").addEventListener("click", deleteActiveAutomation);
+        document.getElementById("auto-tabs-bar").addEventListener("click", (e) => {
+          const btn = e.target.closest(".auto-tab-btn");
+          if (btn && btn.dataset.instanceId) {
+            selectAutomationInstance(btn.dataset.instanceId);
+          }
+        });
+
+        // Page Manager Controls
+        const pagesContainer = document.getElementById("pages-list-container");
+        pagesContainer.addEventListener("input", (e) => {
+          const idx = Number(e.target.dataset.index);
+          if (Number.isNaN(idx) || !state.pages[idx]) return;
+
+          if (e.target.classList.contains("page-title-input")) {
+            state.pages[idx].title = e.target.value;
+          } else if (e.target.classList.contains("page-url-input")) {
+            state.pages[idx].url = e.target.value.trim();
+            const v = validateUrl(state.pages[idx].url);
+            e.target.classList.remove("valid", "invalid");
+            const msgEl = document.getElementById(`page-validation-${idx}`);
+            if (v.empty) {
+              msgEl.className = "validation-msg";
+              msgEl.textContent = "Optional slot — leave blank or enter a valid https:// URL";
+            } else if (v.valid) {
+              e.target.classList.add("valid");
+              msgEl.className = "validation-msg ok";
+              msgEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> Valid URL`;
+            } else {
+              e.target.classList.add("invalid");
+              msgEl.className = "validation-msg error";
+              msgEl.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${escapeHtml(v.reason)}`;
+            }
+          }
+        });
+
+        pagesContainer.addEventListener("change", (e) => {
+          if (e.target.classList.contains("page-enabled-toggle")) {
+            const idx = Number(e.target.dataset.index);
+            if (!Number.isNaN(idx) && state.pages[idx]) {
+              state.pages[idx].enabled = e.target.checked;
+              const card = e.target.closest(".page-entry-card");
+              if (card) card.classList.toggle("disabled-entry", !e.target.checked);
+            }
+          }
+        });
+
+        pagesContainer.addEventListener("click", (e) => {
+          const moveUp = e.target.closest(".btn-move-up");
+          const moveDown = e.target.closest(".btn-move-down");
+          const previewBtn = e.target.closest(".btn-preview-page");
+          const clearBtn = e.target.closest(".btn-clear-page");
+
+          if (moveUp) {
+            const idx = Number(moveUp.dataset.index);
+            if (idx > 0) {
+              syncPageInputsToState();
+              [state.pages[idx - 1], state.pages[idx]] = [state.pages[idx], state.pages[idx - 1]];
+              state.pages.forEach((p, i) => { p.order = i + 1; });
+              renderPageManager();
+            }
+          } else if (moveDown) {
+            const idx = Number(moveDown.dataset.index);
+            if (idx < state.pages.length - 1) {
+              syncPageInputsToState();
+              [state.pages[idx], state.pages[idx + 1]] = [state.pages[idx + 1], state.pages[idx]];
+              state.pages.forEach((p, i) => { p.order = i + 1; });
+              renderPageManager();
+            }
+          } else if (previewBtn) {
+            openPreviewModal(Number(previewBtn.dataset.index));
+          } else if (clearBtn) {
+            const idx = Number(clearBtn.dataset.index);
+            if (state.pages[idx]) {
+              state.pages[idx].title = "";
+              state.pages[idx].url = "";
+              state.pages[idx].enabled = false;
+              renderPageManager();
+              showToast(`Cleared Page ${idx + 1}. Click Save to persist.`, "info");
+            }
+          }
+        });
+
+        document.getElementById("btn-save-pages-top").addEventListener("click", savePagesConfiguration);
+        document.getElementById("btn-save-pages-bottom").addEventListener("click", savePagesConfiguration);
+        document.getElementById("btn-validate-all-pages").addEventListener("click", () => {
+          syncPageInputsToState();
+          renderPageManager();
+          const enabledValid = getValidEnabledPages().length;
+          const invalidUrls = state.pages.filter((p) => p.url.trim() !== "" && !validateUrl(p.url).valid).length;
+          if (invalidUrls > 0) {
+            showToast(`${invalidUrls} page(s) have invalid URLs.`, "error");
+          } else {
+            showToast(`Validation passed. ${enabledValid} enabled page(s) ready.`, "success");
+          }
+        });
+
+        // Automation Settings & Controls
+        document.getElementById("interval-presets").addEventListener("click", (e) => {
+          const chip = e.target.closest(".chip");
+          if (!chip) return;
+          const seconds = Number(chip.dataset.seconds);
+          document.getElementById("auto-interval-input").value = seconds;
+          document.querySelectorAll("#interval-presets .chip").forEach((c) => c.classList.toggle("active", c === chip));
+        });
+
+        document.getElementById("btn-save-auto-config").addEventListener("click", () => {
+          const inst = getActiveInstance();
+          const rawInterval = Number(document.getElementById("auto-interval-input").value);
+          if (!Number.isFinite(rawInterval) || rawInterval < MIN_INTERVAL_SECONDS || rawInterval > MAX_INTERVAL_SECONDS) {
+            showToast(`Interval must be between ${MIN_INTERVAL_SECONDS} and ${MAX_INTERVAL_SECONDS} seconds.`, "error");
+            return;
+          }
+          const nameVal = document.getElementById("auto-name-input").value.trim();
+          if (nameVal) inst.name = nameVal.slice(0, 40);
+          inst.intervalSeconds = Math.round(rawInterval);
+          inst.shuffle = document.getElementById("auto-shuffle-toggle").checked;
+          inst.autoScroll = document.getElementById("auto-scroll-toggle").checked;
+          inst.keepRunning = document.getElementById("auto-keepalive-toggle").checked;
+
+          StorageDB.save(STORAGE_KEYS.AUTOMATION_CONFIG, state.automationConfig);
+          renderAll();
+          showToast(`${inst.name} configuration saved.`, "success");
+        });
+
+        document.getElementById("auto-btn-start").addEventListener("click", () => startAutomation(state.automationConfig.activeInstanceId, false));
+        document.getElementById("auto-btn-pause").addEventListener("click", () => pauseAutomation(state.automationConfig.activeInstanceId));
+        document.getElementById("auto-btn-resume").addEventListener("click", () => resumeAutomation(state.automationConfig.activeInstanceId));
+        document.getElementById("auto-btn-stop").addEventListener("click", () => stopAutomation(state.automationConfig.activeInstanceId));
+
+        document.getElementById("btn-clear-nav-history").addEventListener("click", () => {
+          const rt = getRuntime(state.automationConfig.activeInstanceId);
+          rt.navHistory = [];
+          renderNavHistory();
+        });
+
+        // Analytics Controls
+        document.getElementById("btn-sync-adsterra").addEventListener("click", () => syncAdsterraReport(false));
+
+        document.getElementById("session-history-list").addEventListener("click", (e) => {
+          const delBtn = e.target.closest(".btn-delete-session");
+          if (!delBtn) return;
+          const id = delBtn.dataset.id;
+          state.sessionHistory = state.sessionHistory.filter((s) => s.id !== id);
+          StorageDB.save(STORAGE_KEYS.SESSION_HISTORY, state.sessionHistory);
+          renderAnalytics();
+          renderDashboard();
+        });
+
+        document.getElementById("btn-clear-sessions").addEventListener("click", () => {
+          if (state.sessionHistory.length === 0) return;
+          if (!window.confirm("Clear all recorded session history?")) return;
+          state.sessionHistory = [];
+          StorageDB.save(STORAGE_KEYS.SESSION_HISTORY, state.sessionHistory);
+          renderAnalytics();
+          renderDashboard();
+        });
+
+        document.getElementById("an-btn-export").addEventListener("click", openStorageModal);
+        document.getElementById("an-btn-import").addEventListener("click", openStorageModal);
+        document.getElementById("an-btn-reset").addEventListener("click", confirmAndResetAll);
+
+        // Storage Modal Controls
+        document.getElementById("btn-export-download").addEventListener("click", downloadJsonBackup);
+        document.getElementById("btn-export-copy").addEventListener("click", copyJsonBackup);
+
+        document.getElementById("storage-file-input").addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            document.getElementById("storage-json-input").value = String(reader.result || "");
+            showToast("Backup file loaded. Click Validate & Import JSON to apply.", "info");
+          };
+          reader.onerror = () => showToast("Failed to read selected file.", "error");
+          reader.readAsText(file);
+        });
+
+        document.getElementById("btn-import-apply").addEventListener("click", () => {
+          applyJsonImport(document.getElementById("storage-json-input").value);
+        });
+
+        document.getElementById("btn-storage-recover").addEventListener("click", () => {
+          const result = StorageDB.runRecoveryCheck();
+          reloadStateFromStorage();
+          renderAll();
+          showToast(
+            result.available
+              ? `Storage check passed (${result.repaired} key(s) initialized/repaired).`
+              : "LocalStorage unavailable; using memory fallback.",
+            result.available ? "success" : "warning"
+          );
+        });
+
+        document.getElementById("btn-storage-reset-all").addEventListener("click", confirmAndResetAll);
+
+        // Keep running without pausing on visibility change
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden && getRunningCount() > 0) {
+            syncWakeLock();
+            ensureMasterScrollLoop();
+            state.automationConfig.instances.forEach((inst) => {
+              if (getRuntime(inst.id).status === "running") {
+                tickAutomation(inst.id);
+              }
+            });
+          }
+        });
+      }
+
+      /* =========================================================
+         13. INITIALIZATION
+      ========================================================= */
+      function init() {
+        StorageDB.runRecoveryCheck();
+        reloadStateFromStorage();
+        ensureViewerElements();
+        bindEvents();
+        renderAll();
+        switchSection(state.settings.activeSection || "dashboard");
+
+        // Auto-sync Adsterra stats on startup and every 60s for live dashboard updates
+        syncAdsterraReport(true);
+        state.adsterraAutoSyncId = setInterval(() => syncAdsterraReport(true), 60000);
+
+        // Auto-resume all automations that were running before close
+        if (
+          state.lastSession &&
+          Array.isArray(state.lastSession.runningInstanceIds) &&
+          state.lastSession.runningInstanceIds.length > 0 &&
+          getValidEnabledPages().length > 0
+        ) {
+          state.lastSession.runningInstanceIds.forEach((id) => {
+            const inst = state.automationConfig.instances.find((i) => i.id === id);
+            if (inst && inst.keepRunning) {
+              startAutomation(id, true);
+            }
+          });
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
